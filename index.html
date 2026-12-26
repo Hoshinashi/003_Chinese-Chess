@@ -418,8 +418,8 @@ const Dark = (() => {
     if (MODES[m].view(x)) games[m] = {...x, n};
   }
 
-  function update() {
-    land();
+  function update(keepFlights) {
+    if (!keepFlights) land(); // 下棋時讓前面的特效播完，悔棋或換局才立刻收掉
     games[mode] = g;
     view = M.view(g);
     view.end = view.end || g.end;
@@ -480,8 +480,11 @@ const Dark = (() => {
       bar.querySelector('p').textContent = status(s);
       const tray = bar.querySelector('.took'), ids = took[s].map(p => p.id + p.s + p.t).join();
       if (tray.dataset.ids !== ids) {
+        // 多吃一顆時只往後加，前面還在飛的棋子才不會提早出現
+        if (!tray.dataset.ids || !ids.startsWith(tray.dataset.ids + ',')) tray.innerHTML = '';
+        tray.insertAdjacentHTML('beforeend', took[s].slice(tray.children.length)
+          .map(p => `<div class="tok ${p.s}"><span>${glyph(p)}</span></div>`).join(''));
         tray.dataset.ids = ids;
-        tray.innerHTML = took[s].map(p => `<div class="tok ${p.s}"><span>${glyph(p)}</span></div>`).join('');
         tray.setAttribute('aria-label', took[s].length ? '已吃：' + took[s].map(glyph).join('') : '還沒吃到棋子');
       }
       bar.querySelector('.undo').hidden = mode === 'bq';
@@ -498,13 +501,13 @@ const Dark = (() => {
     g.n++;
     note = '';
     const old = view;
-    update();
+    update(true);
     const mine = view.took[old.turn];
     if (mine.length > old.took[old.turn].length) fly(mine.at(-1), move[1], old.turn, old.b[move[1]].dark);
   }
 
   // 吃子特效：被吃的棋浮起（暗棋同時翻開），再飛進吃子方的已吃區
-  const flights = new Set();
+  const flights = new Set(), FLY = 770; // 特效全長（毫秒）
   function land() { for (const done of [...flights]) done(); }
   function fly(p, cell, seat, wasDark) {
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -528,11 +531,11 @@ const Dark = (() => {
       {transform: `${up} rotate(${begin}deg)`, offset: .3},
       {transform: `${up} rotate(${begin}deg)`, offset: .55, easing: 'cubic-bezier(.5,0,.3,1)'},
       {transform: `translate(${to.left + to.width/2 - x}px,${to.top + to.height/2 - y}px) scale(${small/size}) rotate(${end}deg)`},
-    ], {duration: 1000, fill: 'forwards'});
+    ], {duration: FLY, fill: 'forwards'});
     let timer;
     if (wasDark) {
-      el.firstChild.animate([{scale: '1 1'}, {scale: '0 1'}, {scale: '1 1'}], {duration: 280});
-      timer = setTimeout(() => { el.classList.remove('dark'); el.firstChild.textContent = glyph(p); }, 140);
+      el.firstChild.animate([{scale: '1 1'}, {scale: '0 1'}, {scale: '1 1'}], {duration: FLY*.28});
+      timer = setTimeout(() => { el.classList.remove('dark'); el.firstChild.textContent = glyph(p); }, FLY*.14);
     }
     const done = () => {
       if (!flights.delete(done)) return;
