@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>象棋</title>
-<meta name="claude:search" content="雙人共用一台手機面對面下的象棋，有「象棋對戰」（中國象棋、Xiangqi）與「暗棋」（台灣暗棋、Banqi、Dark Chess，可連吃，可分別選擇車衝與馬斜）兩種模式。選子時顯示可走與可吃的位置，標示上一步棋子的原位，象棋對戰可連續悔棋。被吃的棋子會飛到吃子方的已吃區。木紋棋盤夾在墨黑與朱紅兩個玩家區之間。">
+<meta name="claude:search" content="雙人共用一台手機面對面下的象棋，有「象棋對戰」（中國象棋、Xiangqi）與「暗棋」（台灣暗棋、Banqi、Dark Chess，可連吃，可分別選擇車衝與馬斜）兩種模式。選子時顯示可走與可吃的位置，標示上一步棋子的原位，象棋對戰可連續悔棋。被吃的棋子會飛到吃子方的已吃區，並有落子、吃子、將軍、換人與終局音效。木紋棋盤夾在墨黑與朱紅兩個玩家區之間。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b1b1d">
 <meta name="apple-mobile-web-app-title" content="象棋">
@@ -108,6 +108,7 @@ dialog label b{display:block;font:700 22px/1.3 var(--kai)}
 dialog p{margin:12px 0;font-size:15px}
 dialog h2+label{margin-top:4px}
 dialog label:last-of-type{margin-bottom:14px}
+#menu label{margin:0;padding:7px 14px;font-size:16px;font-weight:700}
 input[role=switch]{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;margin:0;border-radius:16px;background:#8d8478;position:relative;cursor:pointer;transition:background .15s}
 input[role=switch]::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:translate .15s}
 input[role=switch]:checked{background:var(--hint)}
@@ -167,6 +168,7 @@ dialog button.main{background:#1b1b1d;color:#fff}
     <button class="main" id="mClose">繼續下棋</button>
     <button id="mRedo">恢復剛才悔掉的棋</button>
     <button id="mHelp">暗棋規則</button>
+    <label>音效<input type="checkbox" role="switch" id="mSound"></label>
     <button id="mDraw" data-ask="雙方同意和棋">雙方同意和棋</button>
     <button id="mQuit" data-ask="認輸">認輸</button>
     <button id="mNew" data-ask="開新局">開新局</button>
@@ -198,6 +200,106 @@ dialog button.main{background:#1b1b1d;color:#fff}
   <div><button class="main" id="hClose">知道了</button></div>
 </dialog>
 
+<script id="sounds">
+// 音效：用 Web Audio 即時合成，不需要音檔。schedule 只負責排音符，方便離線檢查音量與音高。
+const Sound = (() => {
+  const KEY = 'xiangqi-sound', STEPS = [0, 2, 4, 7, 9]; // 五聲音階，連吃時一階一階往上
+  let ctx, out, on = true;
+  try { on = localStorage.getItem(KEY) !== 'off'; } catch {}
+
+  function env(c, dest, t, gain, dur) {
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + .003);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    g.connect(dest);
+    return g;
+  }
+  function tone(c, dest, t, f, gain, dur, {to = f, type = 'sine'} = {}) {
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    o.connect(env(c, dest, t, gain, dur));
+    o.start(t); o.stop(t + dur);
+  }
+  function knock(c, dest, t, f, gain, dur) { // 木頭敲擊聲：極短的帶通雜訊
+    const b = c.createBuffer(1, Math.ceil(c.sampleRate*dur), c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+    const s = c.createBufferSource(), q = c.createBiquadFilter();
+    s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 1.2;
+    s.connect(q); q.connect(env(c, dest, t, gain, dur));
+    s.start(t);
+  }
+  const pitch = k => { const n = Math.min(k, 12); return 523.25 * 2 ** ((12*(n/5|0) + STEPS[n%5]) / 12); };
+
+  const SOUNDS = {
+    move(c, o, t) { // 落子
+      knock(c, o, t, 1800, .7, .045);
+      tone(c, o, t, 240, .55, .1, {to: 150});
+      tone(c, o, t, 950, .14, .04);
+    },
+    take(c, o, t, k) { // 吃子：重擊加上清亮的音，k 是連吃的第幾顆（從 0 起算）
+      const f = pitch(k);
+      knock(c, o, t, 2600, .8, .06);
+      knock(c, o, t + .06, 1900, .4, .05);
+      tone(c, o, t, 180, .55, .15, {to: 90});
+      tone(c, o, t + .01, f, .38, .34, {type: 'triangle'});
+      tone(c, o, t + .01, f*3, .07, .12);
+    },
+    check(c, o, t) { // 將軍：兩聲急促的警示
+      for (const [d, f] of [[0, 587], [.14, 784]]) {
+        tone(c, o, t + d, 120, .5, .16, {to: 65});
+        tone(c, o, t + d, f, .3, .22, {type: 'triangle'});
+        tone(c, o, t + d, f*1.5, .1, .16, {type: 'triangle'});
+      }
+    },
+    turn(c, o, t) { // 換人：柔和的叮咚
+      tone(c, o, t, 784, .26, .2);
+      tone(c, o, t + .1, 1047, .26, .32);
+    },
+    win(c, o, t) {
+      [523, 659, 784, 1047].forEach((f, i) => tone(c, o, t + i*.12, f, .32, .32, {type: 'triangle'}));
+      for (const f of [523, 659, 784, 1047, 1319]) tone(c, o, t + .52, f, .15, 1.2, {type: 'triangle'});
+    },
+    draw(c, o, t) {
+      tone(c, o, t, 587, .28, .4, {type: 'triangle'});
+      tone(c, o, t + .24, 494, .28, .4, {type: 'triangle'});
+      for (const f of [392, 494]) tone(c, o, t + .48, f, .2, .9, {type: 'triangle'});
+    },
+  };
+  const schedule = (c, dest, name, t, k = 0) => SOUNDS[name](c, dest, t, k);
+
+  // 手機瀏覽器要在使用者點按時才准許發聲；切到別的 App 再回來也要重新喚醒
+  function unlock() {
+    if (!on) return;
+    try {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const limit = ctx.createDynamicsCompressor(); // 多個音效重疊時避免破音
+        out = ctx.createGain();
+        out.connect(limit); limit.connect(ctx.destination);
+      }
+      if (ctx.state !== 'running') ctx.resume()?.catch(() => {});
+    } catch {}
+  }
+  document.addEventListener('click', unlock, true);
+
+  return {
+    schedule, pitch,
+    get on() { return on; },
+    set(v) {
+      on = v;
+      try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch {}
+      unlock();
+      if (out) out.gain.value = v ? 1 : 0;
+    },
+    play(name, delay = 0, k = 0) {
+      if (on && ctx) try { schedule(ctx, out, name, ctx.currentTime + delay, k); } catch {}
+    },
+  };
+})();
+</script>
 <script id="rules">
 // 象棋規則：純函式，不碰畫面。棋盤是 90 格陣列，位置 = 列*9+行，第 0 列在黑方底線。
 // 棋子：{id, s:'r'|'b', t:'K'將 'A'士 'E'象 'H'馬 'R'車 'C'炮 'P'兵}
@@ -513,7 +615,19 @@ const Dark = (() => {
     const old = view;
     update(true);
     const mine = view.took[old.turn];
-    if (mine.length > old.took[old.turn].length) fly(mine.at(-1), move[1], old.turn, old.b[move[1]].dark);
+    const ate = mine.length > old.took[old.turn].length;
+    if (ate) fly(mine.at(-1), move[1], old.turn, old.b[move[1]].dark);
+    chime(ate, !ate && move[0] !== move[1] && !view.miss, view.turn !== old.turn);
+  }
+
+  // 一步棋的音效：先落子或吃子，再接將軍、換人或終局
+  function chime(ate, moved, passed) {
+    let wait = 0;
+    if (ate) { Sound.play('take', 0, mode === 'bq' ? view.trail.length - 1 : 0); wait = .28; }
+    else if (moved) { Sound.play('move'); wait = .18; }
+    if (view.end) Sound.play(view.end.win ? 'win' : 'draw', wait);
+    else if (view.check) Sound.play('check', wait);
+    else if (mode === 'bq' && passed && !moved) Sound.play('turn', wait); // 翻棋、停止連吃、沒得再吃
   }
 
   // 吃子特效：被吃的棋浮起（暗棋同時翻開），再飛進吃子方的已吃區
@@ -671,13 +785,14 @@ const Dark = (() => {
     $('mRedo').disabled = g.n >= g.moves.length;
     $('mRedo').hidden = mode === 'bq';
     $('mHelp').hidden = mode !== 'bq';
+    $('mSound').checked = Sound.on;
     $('menu').showModal();
   }
   const ACT = {
     mClose() {},
     mRedo() { note = ''; g.n++; update(); },
-    mDraw() { g.end = {win: null, why: '和棋'}; update(); },
-    mQuit() { g.end = {win: other(asker), why: '認輸'}; update(); },
+    mDraw() { g.end = {win: null, why: '和棋'}; update(); Sound.play('draw'); },
+    mQuit() { g.end = {win: other(asker), why: '認輸'}; update(); Sound.play('win'); },
     mNew() { if (mode === 'bq') setup(asker); else fresh(); },
     mHelp() { $('rushNow').textContent = g.rush ? '本局開啟' : '本局關閉'; $('diagNow').textContent = g.diag ? '本局開啟' : '本局關閉'; $('help').showModal(); },
     mHome: goHome,
@@ -689,6 +804,7 @@ const Dark = (() => {
     $('menu').close();
     run();
   });
+  $('mSound').addEventListener('change', e => { Sound.set(e.target.checked); Sound.play('move'); });
   $('hClose').addEventListener('click', () => $('help').close());
   for (const id of ['menu', 'help', 'setup']) $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).close(); });
   for (const s of ['B', 'R']) {
