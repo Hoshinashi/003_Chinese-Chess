@@ -2,9 +2,18 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<title>面對面象棋</title>
+<title>象棋</title>
 <meta name="claude:search" content="雙人面對面象棋（中國象棋、Xiangqi）。兩位玩家共用一台手機輪流下棋，選子時顯示可走的位置，並標示上一步棋子的原位，可連續悔棋。木紋棋盤夾在上方墨黑與下方朱紅兩個玩家區之間。">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1d">
+<meta name="apple-mobile-web-app-title" content="象棋">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
 <style>
 :root{color-scheme:dark;--red:#a81e1a;--ink:#1b1b1d;--wood:#e3b873;--line:#5b3413;--hint:#00695c;--last:#1746b8;
@@ -14,7 +23,8 @@ html,body{height:100%}
 body{margin:0;color:#fff;font:16px/1.4 system-ui,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;
   background:linear-gradient(var(--ink) 50%,var(--red) 50%);overflow:hidden;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:760px;margin:auto}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:760px;margin:auto;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 h1,.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;align-items:center;padding:10px 16px}
@@ -72,7 +82,7 @@ dialog button.main{background:#1b1b1d;color:#fff}
 </head>
 <body class="face">
 <main>
-  <h1>面對面象棋</h1>
+  <h1>象棋</h1>
   <section class="bar" id="barB" aria-label="黑方">
     <div class="who"><strong>黑方</strong><p></p></div>
     <button class="undo" id="undoB">悔棋</button><button class="more" id="moreB">選單</button>
