@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>象棋</title>
-<meta name="claude:search" content="雙人面對面象棋（中國象棋、Xiangqi）。兩位玩家共用一台手機輪流下棋，選子時顯示可走的位置，並標示上一步棋子的原位，可連續悔棋。木紋棋盤夾在上方墨黑與下方朱紅兩個玩家區之間。">
+<meta name="claude:search" content="雙人共用一台手機面對面下的象棋，有「象棋對戰」（中國象棋、Xiangqi）與「暗棋」（台灣暗棋、Banqi、Dark Chess，可連吃）兩種模式。選子時顯示可走與可吃的位置，標示上一步棋子的原位，可連續悔棋。木紋棋盤夾在墨黑與朱紅兩個玩家區之間。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b1b1d">
 <meta name="apple-mobile-web-app-title" content="象棋">
@@ -21,8 +21,11 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;color:#fff;font:16px/1.4 system-ui,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;
-  background:linear-gradient(var(--ink) 50%,var(--red) 50%);overflow:hidden;
+  --top:var(--ink);--bot:var(--red);background:linear-gradient(var(--top) 50%,var(--bot) 50%);overflow:hidden;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body.swap{--top:var(--red);--bot:var(--ink)}
+body.plain{--top:#3d2618;--bot:#3d2618}
 main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:760px;margin:auto;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 h1,.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
@@ -38,61 +41,106 @@ h1,.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .bar button,dialog button{min-height:46px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#1b1b1d;font-weight:700}
 .bar button.more{background:#ffffff2e;color:#fff}
+.bar button.stop{background:#ffd98a;color:#1b1b1d}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
 
 .mid{container-type:size;display:grid;place-items:center}
-#board{position:relative;width:min(100cqw,90cqh);aspect-ratio:9/10;container-type:inline-size;color:var(--line);
+#board{position:relative;--cols:9;--rows:10;width:min(100cqw,100cqh*var(--cols)/var(--rows));aspect-ratio:var(--cols)/var(--rows);container-type:inline-size;color:var(--line);
   background:repeating-linear-gradient(92deg,#0000 0 11px,#a8692212 11px 13px,#0000 13px 29px,#a869221c 29px 30px),linear-gradient(115deg,#edc888,#d9a75c);
   box-shadow:0 0 0 1px #7a4a1c,0 6px 26px #0008}
 #board svg{position:absolute;inset:0;width:100%;height:100%}
-#cells{position:absolute;inset:0;display:grid;grid-template:repeat(10,1fr)/repeat(9,1fr);z-index:3}
+#cells{position:absolute;inset:0;display:grid;grid-template:repeat(var(--rows),1fr)/repeat(var(--cols),1fr);z-index:3}
 #cells button{position:relative;background:none;border:0;padding:0}
 #cells button:focus-visible{outline-offset:-3px;outline-color:var(--last)}
 #cells .go::after{content:'';position:absolute;inset:34%;border-radius:50%;background:var(--hint);box-shadow:0 0 0 2px #fff9}
 #cells .take::after{content:'';position:absolute;inset:1%;border-radius:50%;border:4px solid var(--hint);box-shadow:0 0 0 1px #fffb,inset 0 0 0 1px #fffb}
 
-.pc,.ghost{position:absolute;width:11.111%;height:10%;display:grid;place-items:center;pointer-events:none;
-  left:calc(var(--c)*11.111%);top:calc(var(--r)*10%)}
+.bq #cells .go::after{inset:39%}
+.bq #cells .take::after{inset:6%}
+
+.pc,.ghost{--d:9.8cqw;position:absolute;width:calc(100%/var(--cols));height:calc(100%/var(--rows));display:grid;place-items:center;pointer-events:none;
+  left:calc(var(--c)*100%/var(--cols));top:calc(var(--r)*100%/var(--rows))}
+.bq .pc,.bq .ghost{--d:20.5cqw}
 .pc{transition:left .22s ease-out,top .22s ease-out,opacity .15s .1s;z-index:1}
 .pc.last{z-index:2}
 .pc.out{opacity:0;visibility:hidden;transition:opacity .15s .1s,visibility 0s .25s}
-.pc span,.ghost span{width:9.8cqw;height:9.8cqw;border-radius:50%;display:grid;place-items:center;font:700 6.5cqw/1 var(--kai)}
-.pc span{background:radial-gradient(circle at 38% 28%,#fff6df,#f1d6a0 75%);color:#17171a;
-  box-shadow:inset 0 0 0 .45cqw #f7e3b8,inset 0 0 0 .75cqw currentColor,0 .7cqw 0 #a87835,0 1.1cqw 1.4cqw #0007}
+.pc span,.ghost span{width:var(--d);height:var(--d);border-radius:50%;display:grid;place-items:center;font:700 calc(var(--d)*.66)/1 var(--kai)}
+.pc span{--up:1;background:radial-gradient(circle at 38% 28%,#fff6df,#f1d6a0 75%);color:#17171a;
+  box-shadow:inset 0 0 0 calc(var(--d)*.046) #f7e3b8,inset 0 0 0 calc(var(--d)*.077) currentColor,0 calc(var(--d)*.07*var(--up)) 0 #a87835,0 calc(var(--d)*.11*var(--up)) calc(var(--d)*.14) #0007}
 .r span{color:#b3130f!important}
-.face .b span{rotate:180deg}
-.face .pc.b span{box-shadow:inset 0 0 0 .45cqw #f7e3b8,inset 0 0 0 .75cqw currentColor,0 -.7cqw 0 #a87835,0 -1.1cqw 1.4cqw #0007}
-.pc.sel span{outline:.8cqw solid var(--hint);scale:1.07}
-.pc.last span{outline:.6cqw solid var(--last)}
+.face .top span{rotate:180deg;--up:-1}
+.pc.dark span{rotate:0deg;--up:1;color:#6d3c17!important;background:radial-gradient(circle,#0000 0 24%,#6d3c17 25% 28%,#0000 29%),radial-gradient(circle at 38% 28%,#d39a56,#a5672c 75%);
+  box-shadow:inset 0 0 0 calc(var(--d)*.05) #bb7d3d,inset 0 0 0 calc(var(--d)*.075) #6d3c17,0 calc(var(--d)*.07) 0 #633510,0 calc(var(--d)*.11) calc(var(--d)*.14) #0007}
+.bq .pc.last:not(.dark) span{animation:turn .22s ease-out}
+@keyframes turn{from{scale:.2 1}}
+.pc.sel span{outline:calc(var(--d)*.08) solid var(--hint);scale:1.07}
+.pc.last span{outline:calc(var(--d)*.06) solid var(--last)}
 .pc.sel.last span{outline-color:var(--hint)}
 .pc.chk span{background:#ffd23e}
 .ghost span{opacity:.42;color:#17171a}
-.ghost::before{content:'';position:absolute;width:9.4cqw;height:9.4cqw;border-radius:50%;border:.7cqw dashed var(--last);background:#1746b826}
+.ghost::before{content:'';position:absolute;width:calc(var(--d)*.96);height:calc(var(--d)*.96);border-radius:50%;border:calc(var(--d)*.07) dashed var(--last);background:#1746b826}
+
+#home{height:100%;display:grid;grid-template-rows:1fr 1fr}
+#home section{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:12px;
+  padding:max(20px,env(safe-area-inset-top,0px)) max(24px,calc(50% - 340px)) max(20px,env(safe-area-inset-bottom,0px))}
+#home .xq{background:var(--red)}
+#home .bq{background:var(--ink)}
+#home h2{font:700 46px/1.05 var(--kai);margin:0}
+#home p{margin:0;position:relative}
+#home section>div:last-child{display:flex;flex-wrap:wrap;gap:10px;position:relative}
+#home button{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#fff;color:#1b1b1d;font-weight:700}
+#home .art{position:absolute;inset:0 max(0px,calc(50% - 360px)) 0 auto;width:200px;z-index:0}
+#home .art .pc{--d:132px;width:auto;height:auto;left:var(--x);top:var(--y);transition:none}
+#home .bq .art .pc{--d:88px}
 
 dialog{border:0;border-radius:18px;padding:20px;width:min(330px,calc(100vw - 32px));background:#f6e6c6;color:#1b1b1d}
 dialog::backdrop{background:#000a}
 dialog h2{font:700 28px/1.1 var(--kai);margin:0 0 14px}
-dialog div{display:grid;gap:9px}
+dialog div{display:grid;gap:7px}
+dialog ul{margin:0 0 16px;padding-left:1.2em}
+dialog li{margin-bottom:6px}
 dialog button.sure{background:var(--red);color:#fff}
 dialog button.main{background:#1b1b1d;color:#fff}
+@media(max-width:360px){#home .art{right:-50px}}
 @media(max-height:600px){.bar{padding-block:5px}.bar .took{display:none}}
-@media(prefers-reduced-motion:reduce){.pc,.pc.out{transition:none}}
+@media(prefers-reduced-motion:reduce){.pc,.pc.out{transition:none}.pc span{animation:none!important}}
 </style>
 </head>
-<body class="face">
-<main>
-  <h1>象棋</h1>
-  <section class="bar" id="barB" aria-label="黑方">
+<body class="plain">
+<h1>象棋</h1>
+<div id="home">
+  <section class="xq">
+    <div class="art" aria-hidden="true">
+      <div class="pc b" style="--x:98px;--y:14%"><span>將</span></div>
+      <div class="pc r" style="--x:30px;--y:44%"><span>帥</span></div>
+    </div>
+    <h2>象棋對戰</h2>
+    <p>將死對方就贏</p>
+    <div><button id="goXq">開始對戰</button></div>
+  </section>
+  <section class="bq">
+    <div class="art" aria-hidden="true">
+      <div class="pc dark" style="--x:20px;--y:8%"><span></span></div>
+      <div class="pc r" style="--x:116px;--y:8%"><span>兵</span></div>
+      <div class="pc dark" style="--x:116px;--y:calc(8% + 98px)"><span></span></div>
+    </div>
+    <h2>暗棋</h2>
+    <p>明棋連吃：只吃翻開的棋<br>暗棋連吃：沒翻的也能吃</p>
+    <div><button id="goBq" hidden>繼續</button><button id="goA">明棋連吃</button><button id="goB">暗棋連吃</button></div>
+  </section>
+</div>
+<main id="game" hidden>
+  <section class="bar" id="barB">
     <div class="who"><strong>黑方</strong><p></p></div>
     <button class="undo" id="undoB">悔棋</button><button class="more" id="moreB">選單</button>
-    <div class="took" aria-label="黑方吃掉的棋子"></div>
+    <div class="took"></div>
   </section>
-  <div class="mid"><div id="board"><svg viewBox="0 0 90 100" aria-hidden="true"></svg><div id="pieces" aria-hidden="true"></div><div id="cells"></div></div></div>
-  <section class="bar" id="barR" aria-label="紅方">
+  <div class="mid"><div id="board"><svg aria-hidden="true"></svg><div id="ghosts" aria-hidden="true"></div><div id="pieces" aria-hidden="true"></div><div id="cells"></div></div></div>
+  <section class="bar" id="barR">
     <div class="who"><strong>紅方</strong><p></p></div>
     <button class="undo" id="undoR">悔棋</button><button class="more" id="moreR">選單</button>
-    <div class="took" aria-label="紅方吃掉的棋子"></div>
+    <div class="took"></div>
   </section>
 </main>
 <div class="sr" id="live" aria-live="polite"></div>
@@ -101,11 +149,28 @@ dialog button.main{background:#1b1b1d;color:#fff}
   <div>
     <button class="main" id="mClose">繼續下棋</button>
     <button id="mRedo">恢復剛才悔掉的棋</button>
+    <button id="mHelp">暗棋規則</button>
     <button id="mFace"></button>
-    <button id="mDraw" data-ask>雙方同意和棋</button>
-    <button id="mQuit" data-ask>認輸</button>
-    <button id="mNew" data-ask>開新局</button>
+    <button id="mDraw" data-ask="雙方同意和棋">雙方同意和棋</button>
+    <button id="mQuit" data-ask="認輸">認輸</button>
+    <button id="mNew" data-ask="開新局">開新局</button>
+    <button id="mNewA" data-ask="開新局：明棋連吃">開新局：明棋連吃</button>
+    <button id="mNewB" data-ask="開新局：暗棋連吃">開新局：暗棋連吃</button>
+    <button id="mHome">回到模式選單</button>
   </div>
+</dialog>
+<dialog id="help" aria-labelledby="helpT">
+  <h2 id="helpT">暗棋規則</h2>
+  <ul>
+    <li>先手翻出的第一顆棋，就是先手的顏色。</li>
+    <li>每回合翻一顆棋，或走一顆自己的棋。每次走一格，不能斜走。</li>
+    <li>大小：將、士、象、車、馬、包、卒。大吃小，同級可互吃；卒可以吃將，將不能吃卒。</li>
+    <li>炮和包要隔一顆棋才能吃，任何棋都吃得動，但不能吃緊鄰的棋。</li>
+    <li>連吃：吃子後，同一顆棋還吃得到就能繼續吃，可轉彎，也可隨時停止。連吃中不能走空格。</li>
+    <li>明棋連吃只能吃翻開的棋。暗棋連吃也能吃沒翻開的棋；翻出吃不了的棋，就留在原位並換對方。</li>
+    <li>吃光對方或讓對方無棋可走就贏。雙方合計連續 40 步沒吃也沒翻，算和棋。</li>
+  </ul>
+  <div><button class="main" id="hClose">知道了</button></div>
 </dialog>
 
 <script id="rules">
@@ -179,200 +244,378 @@ const Rules = (() => {
   return {start, reach, legal, play, inCheck, canMove, key, other};
 })();
 </script>
-<script>
-{
-  const {start, legal, play, inCheck, canMove, key, other} = Rules;
-  const $ = id => document.getElementById(id);
-  const NAME = {r: {K:'帥',A:'仕',E:'相',H:'傌',R:'俥',C:'炮',P:'兵'}, b: {K:'將',A:'士',E:'象',H:'馬',R:'車',C:'包',P:'卒'}};
-  const SIDE = {r: '紅方', b: '黑方'}, SAVE = 'face-to-face-xiangqi';
-  const glyph = p => NAME[p.s][p.t];
+<script id="dark-rules">
+// 暗棋規則：純函式。棋盤 32 格，位置 = 列*4+行。座位 'r' 在手機下方、先手；'b' 在上方。
+// 座位和棋色是兩回事：先手翻出第一顆棋後，col 才決定誰是紅方、誰是黑方。
+// 一步棋 [from, to]：from === to 是翻棋，[-1, -1] 是停止連吃，其餘是走棋或吃棋。
+const Dark = (() => {
+  const RANK = {K: 7, A: 6, E: 5, R: 4, H: 3, C: 2, P: 1}, IDLE = 40;
+  const SET = ['r', 'b'].flatMap(s => [...'KAAEERRHHCCPPPPP'].map(t => s + t));
+  const other = s => s === 'r' ? 'b' : 'r';
 
-  // 整盤棋只存「走過的棋步」與目前走到第幾步，悔棋就是退一步重算
-  let g = {moves: [], n: 0, end: null, face: true};
-  let sel = -1, note = '', view;
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i+1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  // 炮靠跳吃，不比大小；將不能吃兵，兵可以吃將；其餘大吃小、同級互吃
+  const beats = (a, d) => a.t === 'C' || (a.t === 'K' && d.t === 'P' ? false : a.t === 'P' && d.t === 'K' ? true : RANK[a.t] >= RANK[d.t]);
 
-  function replay() {
-    const seen = {}, took = {r: [], b: []};
-    let b = start(), turn = 'r';
-    const count = () => seen[key(b, turn)] = (seen[key(b, turn)] || 0) + 1;
-    let times = count();
-    for (const [from, to] of g.moves.slice(0, g.n)) {
-      if (b[to]) took[turn].push(b[to]);
-      b = play(b, from, to);
-      turn = other(turn);
-      times = count();
+  function targets(b, i, eatDark, chain) {
+    const p = b[i], r = i >> 2, c = i % 4, go = [], take = [];
+    const can = q => q.dark ? eatDark : q.s !== p.s && beats(p, q);
+    for (const [y, x] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      let seen = 0;
+      for (let u = r+y, v = c+x, d = 1; u >= 0 && u < 8 && v >= 0 && v < 4; u += y, v += x, d++) {
+        const j = u*4+v, q = b[j];
+        if (d === 1 && !q && !chain) go.push(j);
+        if (p.t !== 'C') { if (q && can(q)) take.push(j); break; }
+        if (q && ++seen === 2) { if (can(q)) take.push(j); break; }
+      }
     }
-    const check = inCheck(b, turn), stuck = !canMove(b, turn);
-    const end = stuck ? {win: other(turn), why: check ? '將死' : '困斃'} : g.end;
-    view = {b, turn, took, check, end, times};
+    return {go, take};
   }
 
-  // 讀回存檔時逐步驗證，壞掉的資料就當作新局
-  function load(d) {
-    if (!d || !Array.isArray(d.moves)) return;
-    let b = start(), turn = 'r';
-    for (const m of d.moves) {
-      if (!Array.isArray(m) || b[m[0]]?.s !== turn || !legal(b, m[0]).includes(m[1])) return;
-      b = play(b, m[0], m[1]);
-      turn = other(turn);
+  const start = deck => ({
+    b: deck.map((k, id) => ({id, s: k[0], t: k[1], dark: true})),
+    turn: 'r', col: {r: null, b: null}, chain: -1, idle: 0, took: {r: [], b: []}, trail: [], last: -1, miss: null, end: null,
+  });
+
+  // 走一步，回傳新局面；不合規則回傳 null
+  function step(st, [from, to], eatDark) {
+    if (st.end) return null;
+    const me = st.turn, b = st.b.slice(), p = b[from];
+    const n = {...st, b, col: {...st.col}, took: {...st.took}, miss: null, chain: -1, turn: other(me)};
+    if (from === -1 && to === -1) return st.chain >= 0 ? finish(n, eatDark) : null;
+    if (!p) return null;
+    if (from === to) {
+      if (!p.dark || st.chain >= 0) return null;
+      b[from] = {...p, dark: false};
+      if (!n.col[me]) { n.col[me] = p.s; n.col[other(me)] = other(p.s); }
+      return finish({...n, idle: 0, trail: [], last: from}, eatDark);
     }
+    if (p.dark || p.s !== st.col[me] || (st.chain >= 0 && from !== st.chain)) return null;
+    const t = targets(b, from, eatDark, st.chain >= 0);
+    const trail = st.chain >= 0 ? [...st.trail, from] : [from];
+    if (t.go.includes(to)) {
+      b[to] = p; b[from] = null;
+      return finish({...n, idle: st.idle + 1, trail, last: to}, eatDark);
+    }
+    if (!t.take.includes(to)) return null;
+    const q = {...b[to], dark: false};
+    n.idle = 0;
+    if (q.s === p.s || !beats(p, q)) { // 暗吃翻出吃不了的棋：翻開留在原位，換對方
+      b[to] = q;
+      return finish({...n, trail: st.chain >= 0 ? st.trail : [], last: to, miss: q}, eatDark);
+    }
+    b[to] = p; b[from] = null;
+    n.took[me] = [...st.took[me], q];
+    n.trail = trail; n.last = to;
+    const enemy = b.some(x => x && x.s !== p.s);
+    if (enemy && targets(b, to, eatDark, true).take.length) { n.chain = to; n.turn = me; return n; }
+    return finish(n, eatDark);
+  }
+
+  function finish(n, eatDark) {
+    const s = n.turn, left = n.b.filter(p => p && p.s === n.col[s]).length;
+    const able = n.b.some((p, i) => {
+      if (!p) return false;
+      if (p.dark) return true;
+      if (p.s !== n.col[s]) return false;
+      const t = targets(n.b, i, eatDark, false);
+      return t.go.length + t.take.length > 0;
+    });
+    if (!left) n.end = {win: other(s), why: '全部吃光'};
+    else if (!able) n.end = {win: other(s), why: '無棋可走'};
+    else if (n.idle >= IDLE) n.end = {win: null, why: '和棋'};
+    return n;
+  }
+
+  return {SET, IDLE, shuffle, beats, targets, start, step};
+})();
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const NAME = {r: {K:'帥',A:'仕',E:'相',H:'傌',R:'俥',C:'炮',P:'兵'}, b: {K:'將',A:'士',E:'象',H:'馬',R:'車',C:'包',P:'卒'}};
+  const COLOR = {r: '紅方', b: '黑方'};
+  const glyph = p => NAME[p.s][p.t], other = Rules.other;
+
+  // 兩個模式提供同樣的介面，畫面程式不必分辨規則。座位 r 在下方、b 在上方。
+  // 每盤棋只存走過的棋步與目前走到第幾步，悔棋就是退一步重算。
+  const MODES = {
+    xq: {
+      cols: 9, rows: 10, save: 'face-to-face-xiangqi',
+      fresh: face => ({moves: [], n: 0, end: null, face}),
+      valid: () => true,
+      view(g) {
+        const {start, play, key, inCheck, canMove, legal} = Rules, seen = {}, took = {r: [], b: []};
+        let b = start(), turn = 'r', times = seen[key(b, turn)] = 1;
+        for (const [from, to] of g.moves.slice(0, g.n)) {
+          if (b[from]?.s !== turn || !legal(b, from).includes(to)) return null;
+          if (b[to]) took[turn].push(b[to]);
+          b = play(b, from, to);
+          turn = other(turn);
+          const k = key(b, turn);
+          times = seen[k] = (seen[k] || 0) + 1;
+        }
+        const m = g.n ? g.moves[g.n-1] : null, check = inCheck(b, turn);
+        const end = canMove(b, turn) ? null : {win: other(turn), why: check ? '將死' : '困斃'};
+        return {b, turn, took, check, end, times, col: {r: 'r', b: 'b'}, chain: -1, trail: m ? [m[0]] : [], last: m ? m[1] : -1};
+      },
+      hints(v, i) {
+        const all = Rules.legal(v.b, i);
+        return {go: all.filter(j => !v.b[j]), take: all.filter(j => v.b[j])};
+      },
+    },
+    bq: {
+      cols: 4, rows: 8, save: 'face-to-face-banqi',
+      fresh: (face, eatDark = false) => ({moves: [], n: 0, end: null, face, eatDark, deck: Dark.shuffle(Dark.SET)}),
+      valid: g => Array.isArray(g.deck) && g.deck.slice().sort().join() === Dark.SET.slice().sort().join(),
+      view(g) {
+        let v = Dark.start(g.deck);
+        for (const m of g.moves.slice(0, g.n)) if (!(v = Dark.step(v, m, g.eatDark))) return null;
+        return v;
+      },
+      hints: (v, i) => Dark.targets(v.b, i, g.eatDark, v.chain >= 0),
+    },
+  };
+  const games = {xq: MODES.xq.fresh(true), bq: MODES.bq.fresh(true)};
+  let mode = 'xq', M = MODES.xq, g = games.xq, home = true;
+  let sel = -1, note = '', view;
+
+  // 讀回存檔時從頭驗證，壞掉的資料就當作新局
+  function load(m, d) {
+    if (!d || !Array.isArray(d.moves) || !d.moves.every(Array.isArray) || !MODES[m].valid(d)) return;
     const n = Number.isInteger(d.n) && d.n >= 0 && d.n <= d.moves.length ? d.n : d.moves.length;
     const e = d.end, ok = e && ['r', 'b', null].includes(e.win) && ['認輸', '和棋'].includes(e.why);
-    g = {moves: d.moves, n, end: ok ? {win: e.win, why: e.why} : null, face: d.face !== false};
+    const x = {...MODES[m].fresh(d.face !== false), moves: d.moves, n: d.moves.length, end: ok ? {win: e.win, why: e.why} : null};
+    if (m === 'bq') { x.deck = d.deck; x.eatDark = !!d.eatDark; }
+    if (MODES[m].view(x)) games[m] = {...x, n};
   }
 
   function update() {
-    replay();
-    try { localStorage.setItem(SAVE, JSON.stringify(g)); } catch {}
+    games[mode] = g;
+    view = M.view(g);
+    view.end = view.end || g.end;
+    sel = view.end ? -1 : view.chain;
+    try { localStorage.setItem(M.save, JSON.stringify(g)); } catch {}
     draw();
   }
 
+  const seatName = s => view.col[s] ? COLOR[view.col[s]] : s === 'r' ? '先手' : '後手';
+
   function status(s) {
-    const {end, turn, check, times} = view;
+    const {end, turn, check, times, chain, miss, idle} = view;
     if (end) return end.win === null ? '和棋' : end.win === s ? `你贏了（${end.why}）` : `你輸了（${end.why}）`;
-    if (turn !== s) return check ? '你將軍了！等待對方' : '等待對方';
+    if (turn !== s) return check ? '你將軍了！等待對方' : miss ? `翻出${glyph(miss)}，吃不了` : chain >= 0 ? '對方連吃中' : '等待對方';
     if (note) return note;
+    if (chain >= 0) return '可以繼續吃！';
     if (check) return '被將軍！請解圍';
-    return times >= 3 ? `同一局面第 ${times} 次，可議和` : '輪到你了';
+    if (times >= 3) return `同一局面第 ${times} 次，可議和`;
+    if (!view.col[s]) return '翻一顆棋決定顏色';
+    if (idle >= Dark.IDLE - 10) return `再 ${Dark.IDLE - idle} 步沒吃沒翻就和棋`;
+    return '輪到你了';
   }
 
   function draw() {
-    const {b, turn, took, check, end} = view;
-    const last = g.n ? g.moves[g.n-1] : null;
-    const hints = sel >= 0 ? legal(b, sel) : [];
-    document.body.classList.toggle('face', g.face);
+    const {b, turn, col, took, check, end, trail, last, chain} = view;
+    const {go, take} = sel >= 0 ? M.hints(view, sel) : {go: [], take: []};
+    const put = (el, i) => { el.style.setProperty('--r', i/M.cols|0); el.style.setProperty('--c', i%M.cols); };
+    const cls = p => p.s + (col.b === p.s ? ' top' : '');
+    document.body.className = [mode, g.face && 'face', !col.r && 'plain', col.r === 'b' && 'swap'].filter(Boolean).join(' ');
 
     const at = {};
     b.forEach((p, i) => { if (p) at[p.id] = i; });
-    for (const el of $('pieces').querySelectorAll('.pc')) {
-      const i = at[el.dataset.id], alive = i !== undefined;
-      el.classList.toggle('out', !alive);
-      if (alive) { el.style.setProperty('--r', i/9|0); el.style.setProperty('--c', i%9); }
-      el.classList.toggle('sel', alive && i === sel);
-      el.classList.toggle('last', alive && !!last && i === last[1]);
-      el.classList.toggle('chk', alive && check && b[i].t === 'K' && b[i].s === turn);
+    for (const el of $('pieces').children) {
+      const i = at[el.dataset.id], p = b[i];
+      if (!p) { el.classList.add('out'); el.classList.remove('sel', 'last', 'chk'); continue; }
+      put(el, i);
+      el.className = ['pc', cls(p), p.dark && 'dark', i === sel && 'sel', i === last && 'last',
+        check && p.t === 'K' && p.s === col[turn] && 'chk'].filter(Boolean).join(' ');
+      el.firstChild.textContent = p.dark ? '' : glyph(p);
     }
-    const ghost = $('ghost');
-    ghost.hidden = !last;
-    ghost.style.display = last ? '' : 'none';
-    if (last) {
-      const p = b[last[1]];
-      ghost.className = 'ghost ' + p.s;
-      ghost.firstChild.textContent = glyph(p);
-      ghost.style.setProperty('--r', last[0]/9|0);
-      ghost.style.setProperty('--c', last[0]%9);
-    }
+    // 連吃會經過好幾格，每一格原位都留下標示
+    const mover = b[last];
+    $('ghosts').innerHTML = trail.filter(i => !b[i]).map(i => {
+      const p = view.miss ? null : mover;
+      return `<div class="ghost ${p ? cls(p) : ''}" style="--r:${i/M.cols|0};--c:${i%M.cols}"><span>${p ? glyph(p) : ''}</span></div>`;
+    }).join('');
     [...$('cells').children].forEach((el, i) => {
-      const go = hints.includes(i), p = b[i];
-      el.className = go ? (p ? 'take' : 'go') : '';
-      el.setAttribute('aria-label', `第 ${(i/9|0)+1} 列第 ${i%9+1} 行，` + (p ? SIDE[p.s] + glyph(p) : '空位') +
-        (go ? (p ? '，可吃' : '，可走') : '') + (last && last[0] === i ? '，上一步的原位' : ''));
+      const p = b[i], can = go.includes(i) ? '，可走' : take.includes(i) ? '，可吃' : '';
+      el.className = go.includes(i) ? 'go' : take.includes(i) ? 'take' : '';
+      el.setAttribute('aria-label', `第 ${(i/M.cols|0)+1} 列第 ${i%M.cols+1} 行，` +
+        (!p ? '空位' : p.dark ? '未翻開' : COLOR[p.s] + glyph(p)) + can + (trail.includes(i) ? '，上一步的原位' : ''));
     });
     for (const s of ['r', 'b']) {
-      const bar = $(s === 'r' ? 'barR' : 'barB');
+      const bar = $(s === 'r' ? 'barR' : 'barB'), stop = !end && chain >= 0 && turn === s;
       bar.classList.toggle('on', end ? end.win === s : turn === s);
+      bar.setAttribute('aria-label', seatName(s));
+      bar.querySelector('strong').textContent = seatName(s);
       bar.querySelector('p').textContent = status(s);
       bar.querySelector('.took').textContent = took[s].length ? '吃 ' + took[s].map(glyph).join('') : '';
       bar.querySelector('.undo').disabled = !g.n && !g.end;
-      bar.querySelector('.more').textContent = end ? '再來一局' : '選單';
+      bar.querySelector('.more').textContent = end ? '再來一局' : stop ? '停止連吃' : '選單';
+      bar.querySelector('.more').classList.toggle('stop', stop);
     }
-    const say = end ? (end.win ? `${SIDE[end.win]}獲勝，${end.why}` : '和棋') : `輪到${SIDE[turn]}` + (check ? '，被將軍' : '');
+    const say = end ? (end.win ? `${seatName(end.win)}獲勝，${end.why}` : '和棋') : `輪到${seatName(turn)}` + (check ? '，被將軍' : chain >= 0 ? '，可以繼續吃' : '');
     if ($('live').textContent !== say) $('live').textContent = say;
   }
 
+  function act(move) {
+    g.moves = [...g.moves.slice(0, g.n), move];
+    g.n++;
+    note = '';
+    update();
+  }
+
   function tap(i) {
-    const {b, turn, end} = view;
+    const {b, turn, col, end, chain} = view, p = b[i];
     if (end) return;
     note = '';
-    if (sel >= 0 && legal(b, sel).includes(i)) {
-      g.moves = [...g.moves.slice(0, g.n), [sel, i]];
-      g.n++;
-      sel = -1;
-      return update();
+    if (sel >= 0) {
+      const {go, take} = M.hints(view, sel);
+      if (go.includes(i) || take.includes(i)) return act([sel, i]);
     }
-    if (b[i]?.s === turn && i !== sel) {
+    if (chain >= 0) return draw();
+    if (p?.dark) {
+      if (sel < 0) return act([i, i]);
+      sel = -1; // 已選子時先取消選取，避免誤翻
+    } else if (p && p.s === col[turn] && i !== sel) {
       sel = i;
-      if (!legal(b, i).length) note = view.check ? '這顆棋無法解圍' : '這顆棋目前無法移動';
+      const h = M.hints(view, i);
+      if (!h.go.length && !h.take.length) note = view.check ? '這顆棋無法解圍' : '這顆棋目前無法移動';
     } else sel = -1;
     draw();
   }
 
   function undo() {
-    sel = -1; note = '';
+    note = '';
     if (g.end) g.end = null; // 認輸或和棋後悔棋，先回到原本的局面
-    else if (g.n) g.n--;
+    else if (g.n) {
+      const hidden = v => v.b.flatMap((p, i) => p?.dark ? [i] : []);
+      const before = hidden(view).length;
+      g.n--;
+      const now = hidden(M.view(g));
+      if (now.length > before) { // 收回翻棋：把所有暗棋重新洗過，偷看就沒有好處
+        const mix = Dark.shuffle(now.map(i => g.deck[i]));
+        g.deck = g.deck.slice();
+        now.forEach((i, k) => { g.deck[i] = mix[k]; });
+        g.moves = g.moves.slice(0, g.n);
+      }
+    }
     update();
   }
-  function fresh() { g = {moves: [], n: 0, end: null, face: g.face}; sel = -1; note = ''; update(); }
+  function fresh(eatDark = g.eatDark) { g = M.fresh(g.face, eatDark); note = ''; update(); }
+
+  function build() {
+    let d = '', extra = '';
+    if (mode === 'xq') { // 每個交叉點位於 (行*10+5, 列*10+5)
+      for (let r = 0; r < 10; r++) d += `M5 ${r*10+5}H85`;
+      for (let c = 0; c < 9; c++) d += c % 8 ? `M${c*10+5} 5V45M${c*10+5} 55V95` : `M${c*10+5} 5V95`;
+      d += 'M35 5L55 25M55 5L35 25M35 75L55 95M55 75L35 95';
+      for (const [r, c] of [[2,1],[2,7],[7,1],[7,7],...[3,6].flatMap(r => [0,2,4,6,8].map(c => [r, c]))])
+        for (const x of [-1, 1]) for (const y of [-1, 1])
+          if (c+x >= 0 && c+x < 9) d += `M${c*10+5+x*3.2} ${r*10+5+y}H${c*10+5+x}V${r*10+5+y*3.2}`;
+      const river = (x, t, turn) => `<text x="${x}" y="50" transform="rotate(${turn} ${x} 50)" text-anchor="middle" dominant-baseline="central" font-size="6.4" fill="#5b3413" opacity=".75" style="font-family:var(--kai);letter-spacing:4px">${t}</text>`;
+      extra = '<rect x="3.6" y="3.6" width="82.8" height="92.8" fill="none" stroke="#5b3413" stroke-width=".9"/>' + river(25, '楚河', 180) + river(65, '漢界', 0);
+    } else { // 暗棋的棋子放在格子裡
+      for (let r = 1; r < 8; r++) d += `M0 ${r*10}H40`;
+      for (let c = 1; c < 4; c++) d += `M${c*10} 0V80`;
+      extra = '<rect x=".4" y=".4" width="39.2" height="79.2" fill="none" stroke="#5b3413" stroke-width=".8"/>';
+    }
+    const svg = document.querySelector('#board svg');
+    svg.setAttribute('viewBox', `0 0 ${M.cols*10} ${M.rows*10}`);
+    svg.innerHTML = `<path d="${d}" fill="none" stroke="#5b3413" stroke-width="${mode === 'xq' ? .42 : .3}"/>` + extra;
+    $('board').style.setProperty('--cols', M.cols);
+    $('board').style.setProperty('--rows', M.rows);
+    $('pieces').innerHTML = M.view({...g, n: 0}).b.filter(Boolean).map(p => `<div class="pc" data-id="${p.id}"><span></span></div>`).join('');
+    $('cells').innerHTML = '<button type="button"></button>'.repeat(M.cols*M.rows);
+  }
+
+  function enter(m, eatDark) {
+    mode = m; M = MODES[m]; g = games[m]; home = false; note = '';
+    if (eatDark !== undefined) g = M.fresh(g.face, eatDark);
+    else if (ended(m)) g = M.fresh(g.face, g.eatDark);
+    build(); update();
+    $('home').hidden = true; $('game').hidden = false;
+  }
+  const ended = m => !!(games[m].end || MODES[m].view(games[m]).end);
+  function goHome() {
+    home = true;
+    document.body.className = 'plain';
+    const live = m => games[m].n > 0 && !ended(m);
+    $('goXq').textContent = live('xq') ? `繼續（第 ${games.xq.n} 步）` : '開始對戰';
+    $('goBq').textContent = `繼續（第 ${games.bq.n} 步）`;
+    $('goBq').hidden = !live('bq');
+    $('goA').hidden = $('goB').hidden = live('bq');
+    $('home').hidden = false; $('game').hidden = true;
+  }
+  $('goXq').addEventListener('click', () => enter('xq'));
+  $('goBq').addEventListener('click', () => enter('bq'));
+  $('goA').addEventListener('click', () => enter('bq', false));
+  $('goB').addEventListener('click', () => enter('bq', true));
 
   let asker = 'r', armed = null;
-  const LABEL = {mDraw: '雙方同意和棋', mQuit: '認輸', mNew: '開新局'};
   function disarm() {
-    if (armed) { armed.textContent = LABEL[armed.id]; armed.classList.remove('sure'); armed = null; }
+    if (armed) { armed.textContent = armed.dataset.ask; armed.classList.remove('sure'); armed = null; }
   }
-  function openMenu(s) {
+  function more(s) {
     if (view.end) return fresh();
+    if (view.chain >= 0 && view.turn === s) return act([-1, -1]);
     asker = s; disarm();
-    $('menu').classList.toggle('flip', s === 'b');
-    $('menuT').textContent = SIDE[s] + '選單';
+    for (const id of ['menu', 'help']) $(id).classList.toggle('flip', s === 'b');
+    $('menuT').textContent = seatName(s) + '選單';
     $('mRedo').disabled = g.n >= g.moves.length;
-    $('mNew').disabled = !g.moves.length;
-    $('mFace').textContent = g.face ? '黑方改為同向（並肩坐）' : '黑方改為反向（面對面坐）';
+    $('mNew').hidden = mode !== 'xq';
+    $('mNewA').hidden = $('mNewB').hidden = $('mHelp').hidden = mode !== 'bq';
+    $('mFace').textContent = g.face ? '上方玩家改為同向（並肩坐）' : '上方玩家改為反向（面對面坐）';
     $('menu').showModal();
   }
   const ACT = {
     mClose() {},
-    mRedo() { sel = -1; note = ''; g.n++; update(); },
+    mRedo() { note = ''; g.n++; update(); },
     mFace() { g.face = !g.face; update(); },
-    mDraw() { sel = -1; g.end = {win: null, why: '和棋'}; update(); },
-    mQuit() { sel = -1; g.end = {win: other(asker), why: '認輸'}; update(); },
-    mNew: fresh,
+    mDraw() { g.end = {win: null, why: '和棋'}; update(); },
+    mQuit() { g.end = {win: other(asker), why: '認輸'}; update(); },
+    mNew() { fresh(); },
+    mNewA() { fresh(false); },
+    mNewB() { fresh(true); },
+    mHelp() { $('help').showModal(); },
+    mHome: goHome,
   };
-  for (const [id, act] of Object.entries(ACT)) $(id).addEventListener('click', e => {
+  for (const [id, run] of Object.entries(ACT)) $(id).addEventListener('click', e => {
     const el = e.currentTarget;
-    if ('ask' in el.dataset && armed !== el) { // 不可逆的動作要按兩次，避免誤觸
+    if (el.dataset.ask && armed !== el) { // 不可逆的動作要按兩次，避免誤觸
       disarm(); armed = el;
-      el.textContent = `確定${LABEL[id]}？再按一次`;
+      el.textContent = `確定${el.dataset.ask}？再按一次`;
       el.classList.add('sure');
       return;
     }
     $('menu').close();
-    act();
+    run();
   });
-  $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
+  $('hClose').addEventListener('click', () => $('help').close());
+  for (const id of ['menu', 'help']) $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).close(); });
   for (const s of ['B', 'R']) {
     $('undo' + s).addEventListener('click', undo);
-    $('more' + s).addEventListener('click', () => openMenu(s.toLowerCase()));
+    $('more' + s).addEventListener('click', () => more(s.toLowerCase()));
   }
-
-  // 棋盤線條：每個交叉點位於 (行*10+5, 列*10+5)
-  let d = '';
-  for (let r = 0; r < 10; r++) d += `M5 ${r*10+5}H85`;
-  for (let c = 0; c < 9; c++) d += c % 8 ? `M${c*10+5} 5V45M${c*10+5} 55V95` : `M${c*10+5} 5V95`;
-  d += 'M35 5L55 25M55 5L35 25M35 75L55 95M55 75L35 95';
-  for (const [r, c] of [[2,1],[2,7],[7,1],[7,7],...[3,6].flatMap(r => [0,2,4,6,8].map(c => [r, c]))])
-    for (const x of [-1, 1]) for (const y of [-1, 1])
-      if (c+x >= 0 && c+x < 9) d += `M${c*10+5+x*3.2} ${r*10+5+y}H${c*10+5+x}V${r*10+5+y*3.2}`;
-  const river = (x, t, turn) => `<text x="${x}" y="50" transform="rotate(${turn} ${x} 50)" text-anchor="middle" dominant-baseline="central" font-size="6.4" fill="#5b3413" opacity=".75" style="font-family:var(--kai);letter-spacing:4px">${t}</text>`;
-  document.querySelector('#board svg').innerHTML =
-    `<path d="${d}" fill="none" stroke="#5b3413" stroke-width=".42"/><rect x="3.6" y="3.6" width="82.8" height="92.8" fill="none" stroke="#5b3413" stroke-width=".9"/>` +
-    river(25, '楚河', 180) + river(65, '漢界', 0);
-  $('pieces').innerHTML = '<div class="ghost" id="ghost"><span></span></div>' + start().filter(Boolean)
-    .map(p => `<div class="pc ${p.s}" data-id="${p.id}"><span>${glyph(p)}</span></div>`).join('');
-  $('cells').innerHTML = Array.from({length: 90}, () => '<button type="button"></button>').join('');
   $('cells').addEventListener('click', e => {
     const i = [...$('cells').children].indexOf(e.target.closest('button'));
     if (i >= 0) tap(i);
   });
 
   const boot = d => {
-    let saved = d?.moves ? d : null;
-    if (!saved) try { saved = JSON.parse(localStorage.getItem(SAVE)); } catch {}
-    load(saved);
-    update();
+    for (const m of ['xq', 'bq']) {
+      let saved = d?.games?.[m];
+      if (!saved) try { saved = JSON.parse(localStorage.getItem(MODES[m].save)); } catch {}
+      load(m, saved);
+    }
+    if (MODES[d?.mode]) enter(d.mode); else goHome();
   };
   const hot = window.claude?.hot;
-  hot?.snapshot?.(() => g);
+  hot?.snapshot?.(() => ({games, mode: home ? null : mode}));
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }
 </script>
