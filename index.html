@@ -39,7 +39,7 @@ h1,.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path
 .bar .who{opacity:.65}
 .bar.on .who{opacity:1}
 .bar.on strong::after{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;background:#ffd98a;margin-left:9px;vertical-align:4px}
-.face #barB,.face dialog.flip{rotate:180deg}
+#barB,dialog.flip{rotate:180deg}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .bar button,dialog button{min-height:46px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#1b1b1d;font-weight:700}
 .bar button.more{background:#ffffff2e;color:#fff}
@@ -71,7 +71,7 @@ button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
 .pc span,.tok span{--up:1;background:radial-gradient(circle at 38% 28%,#fff6df,#f1d6a0 75%);color:#17171a;
   box-shadow:inset 0 0 0 calc(var(--d)*.046) #f7e3b8,inset 0 0 0 calc(var(--d)*.077) currentColor,0 calc(var(--d)*.07*var(--up)) 0 #a87835,0 calc(var(--d)*.11*var(--up)) calc(var(--d)*.14) #0007}
 .r span{color:#b3130f!important}
-.face .top span{rotate:180deg;--up:-1}
+.top span{rotate:180deg;--up:-1}
 .pc.dark span,.tok.dark span{rotate:0deg;--up:1;color:#6d3c17!important;background:radial-gradient(circle,#0000 0 24%,#6d3c17 25% 28%,#0000 29%),radial-gradient(circle at 38% 28%,#d39a56,#a5672c 75%);
   box-shadow:inset 0 0 0 calc(var(--d)*.05) #bb7d3d,inset 0 0 0 calc(var(--d)*.075) #6d3c17,0 calc(var(--d)*.07) 0 #633510,0 calc(var(--d)*.11) calc(var(--d)*.14) #0007}
 .bq .pc.last:not(.dark) span{animation:turn .22s ease-out}
@@ -93,7 +93,8 @@ button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
 #home .btns{display:flex;flex-wrap:wrap;gap:10px;position:relative}
 #home button{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#fff;color:#1b1b1d;font-weight:700}
 #bqMain,#bqAsk{position:relative;display:grid;gap:12px}
-#home #goBack{background:#ffffff2e;color:#fff}
+#home .sub{background:#ffffff2e;color:#fff}
+#home .sure{background:#ffd98a;color:#1b1b1d}
 #home .art{position:absolute;inset:0 max(0px,calc(50% - 360px)) 0 auto;width:200px;z-index:0}
 #home .art .pc{--d:132px;width:auto;height:auto;left:var(--x);top:var(--y);transition:none}
 #home .bq .art .pc{--d:88px}
@@ -107,6 +108,7 @@ dialog ul{margin:0 0 16px;padding-left:1.2em}
 dialog li{margin-bottom:6px}
 dialog button.sure{background:var(--red);color:#fff}
 dialog button.main{background:#1b1b1d;color:#fff}
+@media(max-width:560px){#home .xq .btns{flex-direction:column;align-items:flex-start}}
 @media(max-width:360px){#home .art{right:-50px}}
 @media(max-height:600px){.bar{padding-block:5px;row-gap:2px}.bar .took{height:26px}.bar .tok{--d:23px}}
 @media(max-height:440px){.bar .took{display:none}}
@@ -123,7 +125,7 @@ dialog button.main{background:#1b1b1d;color:#fff}
     </div>
     <h2>象棋對戰</h2>
     <p>將死對方就贏</p>
-    <div class="btns"><button id="goXq">開始對戰</button></div>
+    <div class="btns"><button id="goXq">開始對戰</button><button id="newXq" class="sub" data-ask="開新局">開新局</button></div>
   </section>
   <section class="bq">
     <div class="art" aria-hidden="true">
@@ -134,11 +136,11 @@ dialog button.main{background:#1b1b1d;color:#fff}
     <h2>暗棋</h2>
     <div id="bqMain">
       <p>翻棋、大吃小，可以連吃</p>
-      <div class="btns"><button id="goBq">開始對戰</button></div>
+      <div class="btns"><button id="goBq">開始對戰</button><button id="newBq" class="sub">開新局</button></div>
     </div>
     <div id="bqAsk" hidden>
       <p>開放車衝馬斜？<br>車：直線長距離吃棋<br>馬：斜向一格吃棋</p>
-      <div class="btns"><button id="goA">開放</button><button id="goB">不開放</button><button id="goBack">返回</button></div>
+      <div class="btns"><button id="goA">開放</button><button id="goB">不開放</button><button id="goBack" class="sub">返回</button></div>
     </div>
   </section>
 </div>
@@ -162,7 +164,6 @@ dialog button.main{background:#1b1b1d;color:#fff}
     <button class="main" id="mClose">繼續下棋</button>
     <button id="mRedo">恢復剛才悔掉的棋</button>
     <button id="mHelp">暗棋規則</button>
-    <button id="mFace"></button>
     <button id="mDraw" data-ask="雙方同意和棋">雙方同意和棋</button>
     <button id="mQuit" data-ask="認輸">認輸</button>
     <button id="mNew" data-ask="開新局">開新局</button>
@@ -369,7 +370,7 @@ const Dark = (() => {
   const MODES = {
     xq: {
       cols: 9, rows: 10, save: 'face-to-face-xiangqi',
-      fresh: face => ({moves: [], n: 0, end: null, face}),
+      fresh: () => ({moves: [], n: 0, end: null}),
       valid: () => true,
       view(g) {
         const {start, play, key, inCheck, canMove, legal} = Rules, seen = {}, took = {r: [], b: []};
@@ -393,7 +394,7 @@ const Dark = (() => {
     },
     bq: {
       cols: 4, rows: 8, save: 'face-to-face-banqi',
-      fresh: (face, rush = false) => ({moves: [], n: 0, end: null, face, rush, deck: Dark.shuffle(Dark.SET)}),
+      fresh: (rush = false) => ({moves: [], n: 0, end: null, rush, deck: Dark.shuffle(Dark.SET)}),
       valid: g => Array.isArray(g.deck) && g.deck.slice().sort().join() === Dark.SET.slice().sort().join(),
       view(g) {
         let v = Dark.start(g.deck);
@@ -403,7 +404,7 @@ const Dark = (() => {
       hints: (v, i) => Dark.targets(v.b, i, g.rush, v.chain >= 0),
     },
   };
-  const games = {xq: MODES.xq.fresh(true), bq: MODES.bq.fresh(true)};
+  const games = {xq: MODES.xq.fresh(), bq: MODES.bq.fresh()};
   let mode = 'xq', M = MODES.xq, g = games.xq, home = true;
   let sel = -1, note = '', view;
 
@@ -412,7 +413,7 @@ const Dark = (() => {
     if (!d || !Array.isArray(d.moves) || !d.moves.every(Array.isArray) || !MODES[m].valid(d)) return;
     const n = Number.isInteger(d.n) && d.n >= 0 && d.n <= d.moves.length ? d.n : d.moves.length;
     const e = d.end, ok = e && ['r', 'b', null].includes(e.win) && ['認輸', '和棋'].includes(e.why);
-    const x = {...MODES[m].fresh(d.face !== false), moves: d.moves, n: d.moves.length, end: ok ? {win: e.win, why: e.why} : null};
+    const x = {...MODES[m].fresh(), moves: d.moves, n: d.moves.length, end: ok ? {win: e.win, why: e.why} : null};
     if (m === 'bq') { x.deck = d.deck; x.rush = !!d.rush; x.moves = d.moves.slice(0, n); } // 暗棋不能悔棋
     if (MODES[m].view(x)) games[m] = {...x, n};
   }
@@ -447,7 +448,7 @@ const Dark = (() => {
     const {go, take} = sel >= 0 ? M.hints(view, sel) : {go: [], take: []};
     const put = (el, i) => { el.style.setProperty('--r', i/M.cols|0); el.style.setProperty('--c', i%M.cols); };
     const cls = p => p.s + (col.b === p.s ? ' top' : '');
-    document.body.className = [mode, g.face && 'face', !col.r && 'plain', col.r === 'b' && 'swap'].filter(Boolean).join(' ');
+    document.body.className = [mode, !col.r && 'plain', col.r === 'b' && 'swap'].filter(Boolean).join(' ');
 
     const at = {};
     b.forEach((p, i) => { if (p) at[p.id] = i; });
@@ -513,8 +514,8 @@ const Dark = (() => {
     if (!to.width) to = bar.getBoundingClientRect(); // 螢幕太矮、已吃區收起時飛向玩家區
     const size = $('pieces').querySelector('span').offsetWidth, small = slot.firstChild.offsetWidth || 24;
     const x = from.left + from.width/2, y = from.top + from.height/2;
-    const end = g.face && seat === 'b' ? 180 : 0;
-    const begin = wasDark ? end : g.face && p.s === view.col.b ? 180 : 0; // 翻開的暗棋直接朝向吃子方
+    const end = seat === 'b' ? 180 : 0;
+    const begin = wasDark ? end : p.s === view.col.b ? 180 : 0; // 翻開的暗棋直接朝向吃子方
     const el = document.createElement('div');
     el.className = `tok fly ${p.s}` + (wasDark ? ' dark' : '');
     el.style.cssText = `--d:${size}px;left:${x - size/2}px;top:${y - size/2}px`;
@@ -570,7 +571,7 @@ const Dark = (() => {
     else if (g.n) g.n--;
     update();
   }
-  function fresh(rush = g.rush) { g = M.fresh(g.face, rush); note = ''; update(); }
+  function fresh(rush = g.rush) { g = M.fresh(rush); note = ''; update(); }
 
   function build() {
     let d = '', extra = '';
@@ -599,8 +600,8 @@ const Dark = (() => {
 
   function enter(m, rush) {
     mode = m; M = MODES[m]; g = games[m]; home = false; note = '';
-    if (rush !== undefined) g = M.fresh(g.face, rush);
-    else if (ended(m)) g = M.fresh(g.face, g.rush);
+    if (rush !== undefined) g = M.fresh(rush);
+    else if (ended(m)) g = M.fresh(g.rush);
     build(); update();
     $('home').hidden = true; $('game').hidden = false;
   }
@@ -616,10 +617,15 @@ const Dark = (() => {
     const live = m => games[m].n > 0 && !ended(m);
     $('goXq').textContent = live('xq') ? `繼續（第 ${games.xq.n} 步）` : '開始對戰';
     $('goBq').textContent = live('bq') ? `繼續（第 ${games.bq.n} 步）` : '開始對戰';
+    $('newXq').hidden = !live('xq');
+    $('newBq').hidden = !live('bq');
     askRush(false);
+    disarm();
     $('home').hidden = false; $('game').hidden = true;
   }
   $('goXq').addEventListener('click', () => enter('xq'));
+  $('newXq').addEventListener('click', e => { if (sure(e.currentTarget)) { games.xq = MODES.xq.fresh(); enter('xq'); } });
+  $('newBq').addEventListener('click', () => askRush(true)); // 選完規則才會開新局，之前都能返回
   $('goBq').addEventListener('click', () => {
     if (games.bq.n > 0 && !ended('bq')) enter('bq');
     else { askRush(true); $('goA').focus({focusVisible: false}); }
@@ -632,6 +638,14 @@ const Dark = (() => {
   function disarm() {
     if (armed) { armed.textContent = armed.dataset.ask; armed.classList.remove('sure'); armed = null; }
   }
+  // 會蓋掉棋局的動作要按兩次，避免誤觸；第二次才回傳 true
+  function sure(el) {
+    if (armed === el) return true;
+    disarm(); armed = el;
+    el.textContent = `確定${el.dataset.ask}？再按一次`;
+    el.classList.add('sure');
+    return false;
+  }
   function more(s) {
     if (view.end) return fresh();
     if (view.chain >= 0 && view.turn === s) return act([-1, -1]);
@@ -642,13 +656,11 @@ const Dark = (() => {
     $('mRedo').hidden = mode === 'bq';
     $('mNew').hidden = mode !== 'xq';
     $('mNewA').hidden = $('mNewB').hidden = $('mHelp').hidden = mode !== 'bq';
-    $('mFace').textContent = g.face ? '上方玩家改為同向（並肩坐）' : '上方玩家改為反向（面對面坐）';
     $('menu').showModal();
   }
   const ACT = {
     mClose() {},
     mRedo() { note = ''; g.n++; update(); },
-    mFace() { g.face = !g.face; update(); },
     mDraw() { g.end = {win: null, why: '和棋'}; update(); },
     mQuit() { g.end = {win: other(asker), why: '認輸'}; update(); },
     mNew() { fresh(); },
@@ -659,12 +671,7 @@ const Dark = (() => {
   };
   for (const [id, run] of Object.entries(ACT)) $(id).addEventListener('click', e => {
     const el = e.currentTarget;
-    if (el.dataset.ask && armed !== el) { // 不可逆的動作要按兩次，避免誤觸
-      disarm(); armed = el;
-      el.textContent = `確定${el.dataset.ask}？再按一次`;
-      el.classList.add('sure');
-      return;
-    }
+    if (el.dataset.ask && !sure(el)) return;
     $('menu').close();
     run();
   });
