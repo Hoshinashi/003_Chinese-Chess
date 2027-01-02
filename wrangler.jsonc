@@ -1,0 +1,6 @@
+{
+  // 名稱就是網址的一部分，上線後不要改：https://riverchess.hoshinashi26.workers.dev/
+  "name": "riverchess",
+  "compatibility_date": "2026-12-31",
+  "assets": { "directory": "./" }
+}

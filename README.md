@@ -1,6 +1,8 @@
 # 象棋
 
-兩個人共用一台手機對弈的象棋。遊戲本體是 `index.html`，用瀏覽器開啟即可，不需安裝；也可以加到手機主畫面，像 App 一樣全螢幕開啟。
+立刻玩：https://riverchess.hoshinashi26.workers.dev/
+
+兩個人共用一台手機對弈的象棋。遊戲本體是 `index.html`，用瀏覽器開啟即可，不需安裝；也可以加到手機主畫面，像 App 一樣全螢幕開啟。連網打開過一次後，沒有網路也能玩。
 
 兩種模式：
 
@@ -22,3 +24,5 @@
 測試：`node --test tests/*.test.js`
 
 重新產生主畫面圖示：`node tools/make-icons.js`
+
+棋子字型為 [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC)（SIL Open Font License，見 `fonts/OFL.txt`），只收錄網頁用到的字。

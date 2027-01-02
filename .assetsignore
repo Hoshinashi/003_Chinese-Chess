@@ -1,0 +1,12 @@
+# 不要公開到網站上的檔案
+.git
+.github
+.gitignore
+.wrangler
+.claude
+node_modules
+tests
+tools
+*.md
+wrangler.jsonc
+.assetsignore
