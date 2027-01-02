@@ -9,13 +9,13 @@
 - Worker 名稱：`riverchess`（與 `wrangler.jsonc` 的 `name` 相同）
 - 儲存庫：`Hoshinashi/003_Chinese-Chess`（以前叫 `GameTest003`）
 - 正式分支：`claude/friendly-hypatia-j6mw4i`，推送到這裡就是公開上線
-- 舊網址：https://hoshinashi.github.io/003_Chinese-Chess/
+- 舊網址：https://hoshinashi.github.io/003_Chinese-Chess/ ，由 `index.html` 開頭的程式轉到新網址
 - 更新方式：推送到正式分支，由 Cloudflare 的 Workers Builds 部署
 
 ## 不要做的事
 
 - 不改 Worker 名稱，也不改儲存庫名稱：網址會失效
-- 不關閉 GitHub Pages：舊網址靠它運作
+- 不關閉 GitHub Pages：舊網址的轉址靠它運作
 - 不改存檔名稱 `face-to-face-xiangqi`、`face-to-face-banqi`、`xiangqi-sound`，也不改既有欄位的型別：玩家的棋局會讀不到
 - 換圖示或分享圖時，把網址後面的 `?v=` 數字加一
 
